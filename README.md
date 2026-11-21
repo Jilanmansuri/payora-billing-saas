@@ -52,7 +52,7 @@ This is a full-stack, production-ready portfolio application backed by real Mong
   - **Simulate Renewal**: Generates a real pending invoice on the fly and advances the subscription renewal date.
 - **Full History Log**: Every status transition is timestamped and recorded in the subscription's internal audit log.
 
-### 5. Invoice Management & Vector PDF Export
+### 5. Invoice Management & Dual PDF Engines
 - **Automated & Manual Generation**: Invoices are generated automatically on subscription activation/renewal or manually with custom line items.
 - **Server-Side Financial Engine**:
   - `Subtotal = Σ(Quantity × Unit Price)`
@@ -62,7 +62,10 @@ This is a full-stack, production-ready portfolio application backed by real Mong
   - `Total Amount = Taxable Amount + Tax Amount`
   - `Remaining Balance = Total Amount - Paid Amount`
 - **Statuses**: `draft`, `pending`, `paid`, `overdue`.
-- **Branded Vector PDF Export**: Download professional invoices powered by `jsPDF` featuring business legal info, customer billing address, itemized table, tax breakdown, and payment status stamps.
+- **Dual PDF Generation Engines**:
+  - **Client-Side Vector Engine (`jsPDF`)**: Instant high-fidelity client-side rendering with company branding, tax breakdown, and payment status stamps.
+  - **Server-Side Binary Stream (`pdf-lib`)**: Dedicated `/api/invoices/[id]/pdf` endpoint returning production-ready binary PDF streams with `Content-Type: application/pdf` and `Content-Disposition` attachments for direct downloads and email dispatch.
+- **1-Click Settlement**: Direct "Record Payment" button on any invoice with an outstanding balance, prefilling balance owed.
 - **Print Friendly**: Built-in print stylesheets for clean hard-copy printing.
 
 ### 6. Simulated Payment Settlement
@@ -73,7 +76,22 @@ This is a full-stack, production-ready portfolio application backed by real Mong
   - Failed or pending payments do not inflate collected revenue metrics.
   - Every transaction generates a unique reference ID (e.g. `TXN-BILLORA-789001`).
 
-### 7. SaaS Financial Analytics
+### 7. Global Search & Command Palette (⌘K)
+- **Keyboard-First Workflow**: Hit `Ctrl+K` or `Cmd+K` anywhere to open the centralized Command Palette.
+- **Parallel Multi-Collection Search**: Instant real-time fuzzy search querying Customers, Invoices, Subscriptions, and Products simultaneously.
+- **Instant Keyboard Navigation**: Navigate and jump directly to customer profiles, invoices, or subscriptions without touching the mouse.
+
+### 8. CSV Data Export Engine
+- **Universal Spreadsheet Exports**: One-click "Export CSV" buttons across all critical tables:
+  - **Invoices**: Number, customer, dates, subtotal, tax, discounts, totals, balances, and payment statuses.
+  - **Customers**: Name, email, phone, company, address, active subscriptions, total spend, and unpaid balance.
+  - **Payments**: Payment ID, invoice reference, customer, amount, method, status, and transaction references.
+  - **Subscriptions**: ID, customer, plan, cadence, amount, and next billing date.
+
+### 9. Automated Overdue Invoice Scanner
+- **Zero-Friction Audit Engine**: `/api/invoices/scan-overdue` endpoint and in-table "Audit Overdue" trigger that scans pending invoices past their due date and transitions them to `overdue` while logging an immutable audit record.
+
+### 10. SaaS Financial Analytics
 - **Time Range Selectors**: Last 7 Days, Last 30 Days, 3 Months, 6 Months, 12 Months, and All Time.
 - **Key Metrics**: Collected Revenue, MRR, Annual Run Rate (ARR = MRR × 12), Average Revenue Per Customer (ARPU), Payment Success Rate (%), and Outstanding Balance.
 - **Charts**:
@@ -101,7 +119,7 @@ This is a full-stack, production-ready portfolio application backed by real Mong
 | **Charts** | [Recharts](https://recharts.org/) | Responsive SVG charts (Area, Bar, Donut) |
 | **Validation** | [Zod](https://zod.dev/) | Strict runtime payload validation |
 | **Database** | [MongoDB Atlas](https://www.mongodb.com/) & [Mongoose ODM](https://mongoosejs.com/) | Document models, compound indexes, connection caching |
-| **PDF Generation** | [jsPDF](https://github.com/parallax/jsPDF) | High-fidelity client-side PDF document generation |
+| **PDF Generation** | [jsPDF](https://github.com/parallax/jsPDF) & [pdf-lib](https://pdf-lib.js.org/) | Dual client-side vector & server-side binary stream PDF engines |
 | **Date Arithmetic** | [date-fns](https://date-fns.org/) | ISO parsing, month-end calculations, formatting |
 | **Notifications** | [Sonner](https://sonner.emilkowal.ski/) | Polished toast notifications |
 
