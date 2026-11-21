@@ -20,6 +20,7 @@ import {
   Clock,
   AlertTriangle,
   FileText,
+  ExternalLink,
 } from 'lucide-react';
 import { generateInvoicePDF } from './InvoicePDF';
 import { RecordPaymentModal } from '@/components/payments/RecordPaymentModal';
@@ -88,10 +89,22 @@ export function InvoiceDetailView({ invoice, onRefresh }: InvoiceDetailViewProps
             variant="outline"
             size="sm"
             onClick={() => generateInvoicePDF(invoice, settings)}
+            title="Download client-rendered vector PDF"
           >
             <Download className="w-3.5 h-3.5 mr-1.5" />
-            Download PDF
+            PDF (Vector)
           </Button>
+
+          <a
+            href={`/api/invoices/${invoice._id}/pdf?download=true`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs"
+            title="Download server-rendered PDF"
+          >
+            <ExternalLink className="w-3.5 h-3.5 mr-1.5 text-indigo-500" />
+            PDF (Server)
+          </a>
 
           <Button
             variant="outline"

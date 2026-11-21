@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { exportToCSV } from '@/lib/exportCsv';
 import { IInvoice } from '@/types';
 import {
   Search,
@@ -17,9 +18,16 @@ import {
   Eye,
   Trash2,
   Calendar,
+  CreditCard,
+  FileSpreadsheet,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { generateInvoicePDF } from './InvoicePDF';
+import { RecordPaymentModal } from '@/components/payments/RecordPaymentModal';
 
 export function InvoiceTable() {
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
@@ -29,6 +37,13 @@ export function InvoiceTable() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+
+  // Payment recording modal
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [activePaymentInvoice, setActivePaymentInvoice] = useState<IInvoice | null>(null);
+
+  // Overdue audit loading
+  const [isAuditing, setIsAuditing] = useState(false);
 
   const fetchInvoices = useCallback(async () => {
     setLoading(true);
@@ -80,11 +95,84 @@ export function InvoiceTable() {
     }
   };
 
+  const handleExportCSV = () => {
+    if (invoices.length === 0) {
+      toast.info('No invoice records to export');
+      return;
+    }
+
+    const rows = invoices.map((inv) => {
+      const cust = inv.customerId as unknown as { fullName?: string; email?: string; companyName?: string };
+      return {
+        'Invoice Number': inv.invoiceNumber,
+        'Customer Name': cust?.fullName || 'N/A',
+        'Customer Email': cust?.email || '',
+        'Company': cust?.companyName || '',
+        'Issue Date': formatDate(inv.issueDate),
+        'Due Date': formatDate(inv.dueDate),
+        'Subtotal': inv.subtotal,
+        'Discount': inv.discountAmount,
+        'Tax': inv.taxAmount,
+        'Total Amount': inv.totalAmount,
+        'Paid Amount': inv.paidAmount,
+        'Balance Due': inv.balance,
+        'Status': inv.status.toUpperCase(),
+        'Currency': inv.currency,
+      };
+    });
+
+    exportToCSV('billora-invoices', rows);
+    toast.success('Invoices exported to CSV successfully');
+  };
+
+  const handleQuickStatusChange = async (id: string, newStatus: string) => {
+    try {
+      const res = await fetch(`/api/invoices/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`Invoice updated to ${newStatus}`);
+        fetchInvoices();
+      } else {
+        toast.error(data.error || 'Update failed');
+      }
+    } catch {
+      toast.error('Failed to update invoice status');
+    }
+  };
+
+  const handleAuditOverdue = async () => {
+    setIsAuditing(true);
+    toast.info('Scanning for overdue invoices...');
+    try {
+      const res = await fetch('/api/invoices/scan-overdue', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(data.message);
+        fetchInvoices();
+      } else {
+        toast.error(data.error || 'Scan failed');
+      }
+    } catch {
+      toast.error('Overdue scan failed');
+    } finally {
+      setIsAuditing(false);
+    }
+  };
+
+  const handleOpenPayment = (inv: IInvoice) => {
+    setActivePaymentInvoice(inv);
+    setPaymentModalOpen(true);
+  };
+
   return (
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -110,6 +198,31 @@ export function InvoiceTable() {
             <option value="overdue">Overdue</option>
             <option value="draft">Draft</option>
           </select>
+
+          {/* Export CSV Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCSV}
+            className="text-xs"
+            title="Export to CSV spreadsheet"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+            Export CSV
+          </Button>
+
+          {/* Audit Overdue Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleAuditOverdue}
+            isLoading={isAuditing}
+            className="text-xs hidden md:inline-flex"
+            title="Audit past due invoices"
+          >
+            <RefreshCw className="w-3.5 h-3.5 mr-1 text-amber-500" />
+            Audit Overdue
+          </Button>
         </div>
 
         <Link href="/invoices/new">
@@ -211,24 +324,62 @@ export function InvoiceTable() {
                       </TableCell>
 
                       <TableCell>
-                        <Badge status={inv.status} />
+                        <div className="flex items-center gap-1.5">
+                          <Badge status={inv.status} />
+                          {inv.status !== 'paid' && (
+                            <button
+                              onClick={() => handleQuickStatusChange(inv._id, 'paid')}
+                              title="Quick-mark as Paid"
+                              className="p-1 rounded text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </TableCell>
 
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          {/* Record Payment Button if balance exists */}
+                          {inv.balance > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Record Payment"
+                              onClick={() => handleOpenPayment(inv)}
+                              className="text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                            >
+                              <CreditCard className="w-4 h-4" />
+                            </Button>
+                          )}
+
                           <Link href={`/invoices/${inv._id}`}>
                             <Button variant="ghost" size="icon" title="View Details">
                               <Eye className="w-4 h-4 text-slate-500" />
                             </Button>
                           </Link>
+
+                          {/* Client-side Vector PDF Download */}
                           <Button
                             variant="ghost"
                             size="icon"
-                            title="Download PDF"
+                            title="Download PDF (Vector Client)"
                             onClick={() => generateInvoicePDF(inv)}
                           >
                             <Download className="w-4 h-4 text-slate-500" />
                           </Button>
+
+                          {/* Direct Server-side PDF Link */}
+                          <a
+                            href={`/api/invoices/${inv._id}/pdf?download=true`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Download Server-generated PDF"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+
                           {inv.status === 'draft' && (
                             <Button
                               variant="ghost"
@@ -256,7 +407,25 @@ export function InvoiceTable() {
           </>
         )}
       </div>
+
+      {/* Record Payment Modal */}
+      {paymentModalOpen && activePaymentInvoice && (
+        <RecordPaymentModal
+          isOpen={paymentModalOpen}
+          onClose={() => {
+            setPaymentModalOpen(false);
+            setActivePaymentInvoice(null);
+          }}
+          defaultInvoiceId={activePaymentInvoice._id}
+          invoiceBalance={activePaymentInvoice.balance}
+          invoiceNumber={activePaymentInvoice.invoiceNumber}
+          onSaved={() => {
+            setPaymentModalOpen(false);
+            setActivePaymentInvoice(null);
+            fetchInvoices();
+          }}
+        />
+      )}
     </div>
   );
 }
-

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { exportToCSV } from '@/lib/exportCsv';
 import { IPayment } from '@/types';
 import {
   Search,
@@ -16,6 +17,7 @@ import {
   Landmark,
   QrCode,
   Banknote,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { RecordPaymentModal } from './RecordPaymentModal';
@@ -65,6 +67,33 @@ export function PaymentTable() {
     e.preventDefault();
     setPage(1);
     fetchPayments();
+  };
+
+  const handleExportCSV = () => {
+    if (payments.length === 0) {
+      toast.info('No payment records to export');
+      return;
+    }
+
+    const rows = payments.map((p) => {
+      const cust = p.customerId as unknown as { fullName?: string; email?: string };
+      const inv = p.invoiceId as unknown as { invoiceNumber?: string };
+      return {
+        'Payment ID': p.paymentId,
+        'Invoice Number': inv?.invoiceNumber || 'N/A',
+        'Customer Name': cust?.fullName || 'N/A',
+        'Customer Email': cust?.email || '',
+        'Amount': p.amount,
+        'Currency': 'USD',
+        'Payment Method': p.paymentMethod.toUpperCase(),
+        'Payment Status': p.paymentStatus.toUpperCase(),
+        'Transaction Ref': p.transactionReference,
+        'Payment Date': formatDate(p.paymentDate),
+      };
+    });
+
+    exportToCSV('billora-payments', rows);
+    toast.success('Payments exported to CSV successfully');
   };
 
   const getMethodIcon = (m: string) => {
@@ -125,6 +154,18 @@ export function PaymentTable() {
             <option value="pending">Pending</option>
             <option value="failed">Failed</option>
           </select>
+
+          {/* Export CSV Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCSV}
+            className="text-xs"
+            title="Export to CSV spreadsheet"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+            Export CSV
+          </Button>
         </div>
 
         <Button onClick={() => setModalOpen(true)} variant="primary" size="sm">
@@ -144,8 +185,8 @@ export function PaymentTable() {
         ) : payments.length === 0 ? (
           <EmptyState
             icon={<CreditCard className="w-6 h-6 text-indigo-500" />}
-            title="No Payment Records Found"
-            description="Record incoming invoice payments to maintain cash flow tracking."
+            title="No Payments Recorded"
+            description="Process simulated settlements against open or partial invoices."
             actionLabel="Record Payment"
             onAction={() => setModalOpen(true)}
           />
@@ -157,11 +198,11 @@ export function PaymentTable() {
                   <TableHead>Payment ID</TableHead>
                   <TableHead>Customer</TableHead>
                   <TableHead>Invoice #</TableHead>
+                  <TableHead>Amount</TableHead>
                   <TableHead>Method</TableHead>
                   <TableHead>Transaction Ref</TableHead>
-                  <TableHead>Date & Time</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead className="text-right">Status</TableHead>
+                  <TableHead>Payment Date</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -171,8 +212,10 @@ export function PaymentTable() {
 
                   return (
                     <TableRow key={p._id}>
-                      <TableCell className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-xs">
-                        {p.paymentId}
+                      <TableCell>
+                        <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          {p.paymentId}
+                        </span>
                       </TableCell>
 
                       <TableCell>
@@ -193,7 +236,7 @@ export function PaymentTable() {
                         {inv ? (
                           <Link
                             href={`/invoices/${inv._id}`}
-                            className="font-mono text-indigo-600 dark:text-indigo-400 hover:underline text-xs"
+                            className="font-mono text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
                           >
                             {inv.invoiceNumber}
                           </Link>
@@ -203,25 +246,31 @@ export function PaymentTable() {
                       </TableCell>
 
                       <TableCell>
-                        <span className="inline-flex items-center gap-1.5 text-xs capitalize text-slate-700 dark:text-slate-300">
+                        <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                          {formatCurrency(p.amount)}
+                        </span>
+                      </TableCell>
+
+                      <TableCell>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 capitalize">
                           {getMethodIcon(p.paymentMethod)}
                           {p.paymentMethod.replace('_', ' ')}
                         </span>
                       </TableCell>
 
-                      <TableCell className="font-mono text-xs text-slate-500">
-                        {p.transactionReference}
+                      <TableCell>
+                        <span className="font-mono text-xs text-slate-500">
+                          {p.transactionReference || '—'}
+                        </span>
                       </TableCell>
 
-                      <TableCell className="text-xs text-slate-500">
-                        {formatDate(p.paymentDate, 'MMM dd, yyyy h:mm a')}
+                      <TableCell>
+                        <span className="text-xs text-slate-600 dark:text-slate-400">
+                          {formatDate(p.paymentDate)}
+                        </span>
                       </TableCell>
 
-                      <TableCell className="font-bold text-xs text-slate-900 dark:text-slate-100">
-                        {formatCurrency(p.amount)}
-                      </TableCell>
-
-                      <TableCell className="text-right">
+                      <TableCell>
                         <Badge status={p.paymentStatus} />
                       </TableCell>
                     </TableRow>
@@ -250,4 +299,3 @@ export function PaymentTable() {
     </div>
   );
 }
-

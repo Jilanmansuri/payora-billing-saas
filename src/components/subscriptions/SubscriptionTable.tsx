@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { exportToCSV } from '@/lib/exportCsv';
 import { ISubscription } from '@/types';
 import {
   Search,
@@ -15,10 +16,11 @@ import {
   Repeat,
   Calendar,
   Eye,
-  CheckCircle,
-  PauseCircle,
+  Pause,
+  Play,
   XCircle,
-  AlertCircle,
+  RefreshCw,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SubscriptionModal } from './SubscriptionModal';
@@ -34,6 +36,7 @@ export function SubscriptionTable() {
   const [totalItems, setTotalItems] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   const fetchSubscriptions = useCallback(async () => {
     setLoading(true);
@@ -68,6 +71,110 @@ export function SubscriptionTable() {
     e.preventDefault();
     setPage(1);
     fetchSubscriptions();
+  };
+
+  const handleExportCSV = () => {
+    if (subscriptions.length === 0) {
+      toast.info('No subscription records to export');
+      return;
+    }
+
+    const rows = subscriptions.map((sub) => {
+      const cust = sub.customerId as unknown as { fullName?: string; email?: string };
+      const prod = sub.productId as unknown as { name?: string };
+      const plan = sub.pricingPlanId as unknown as { name?: string };
+      return {
+        'Subscription ID': sub.subscriptionId,
+        'Customer Name': cust?.fullName || 'N/A',
+        'Customer Email': cust?.email || '',
+        'Product': prod?.name || '',
+        'Plan Tier': plan?.name || '',
+        'Billing Interval': sub.billingInterval,
+        'Amount': sub.amount,
+        'Currency': sub.currency,
+        'Status': sub.status.toUpperCase(),
+        'Start Date': formatDate(sub.startDate),
+        'Next Billing Date': sub.nextBillingDate ? formatDate(sub.nextBillingDate) : 'N/A',
+      };
+    });
+
+    exportToCSV('billora-subscriptions', rows);
+    toast.success('Subscriptions exported to CSV successfully');
+  };
+
+  const handlePause = async (id: string, subId: string) => {
+    setActionLoadingId(id);
+    try {
+      const res = await fetch(`/api/subscriptions/${id}/pause`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`Subscription ${subId} paused`);
+        fetchSubscriptions();
+      } else {
+        toast.error(data.error || 'Failed to pause');
+      }
+    } catch {
+      toast.error('Error pausing subscription');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleResume = async (id: string, subId: string) => {
+    setActionLoadingId(id);
+    try {
+      const res = await fetch(`/api/subscriptions/${id}/resume`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`Subscription ${subId} resumed`);
+        fetchSubscriptions();
+      } else {
+        toast.error(data.error || 'Failed to resume');
+      }
+    } catch {
+      toast.error('Error resuming subscription');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleRenew = async (id: string, subId: string) => {
+    setActionLoadingId(id);
+    try {
+      const res = await fetch(`/api/subscriptions/${id}/renew`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`Renewal invoice created for ${subId}`);
+        fetchSubscriptions();
+      } else {
+        toast.error(data.error || 'Failed to renew');
+      }
+    } catch {
+      toast.error('Error renewing subscription');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleCancel = async (id: string, subId: string) => {
+    if (!confirm(`Are you sure you want to cancel subscription ${subId}? Cancelled subscriptions cannot be resumed directly.`)) {
+      return;
+    }
+    setActionLoadingId(id);
+    try {
+      const res = await fetch(`/api/subscriptions/${id}/cancel`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`Subscription ${subId} cancelled`);
+        fetchSubscriptions();
+      } else {
+        toast.error(data.error || 'Failed to cancel');
+      }
+    } catch {
+      toast.error('Error cancelling subscription');
+    } finally {
+      setActionLoadingId(null);
+    }
   };
 
   return (
@@ -114,6 +221,18 @@ export function SubscriptionTable() {
             <option value="yearly">Yearly</option>
             <option value="one-time">One-time</option>
           </select>
+
+          {/* Export CSV */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCSV}
+            className="text-xs"
+            title="Export to CSV spreadsheet"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+            Export CSV
+          </Button>
         </div>
 
         <Button onClick={() => setModalOpen(true)} variant="primary" size="sm">
@@ -158,6 +277,7 @@ export function SubscriptionTable() {
                   const cust = sub.customerId as unknown as { _id?: string; fullName?: string; email?: string };
                   const prod = sub.productId as unknown as { name?: string };
                   const plan = sub.pricingPlanId as unknown as { name?: string };
+                  const isActing = actionLoadingId === sub._id;
 
                   return (
                     <TableRow key={sub._id}>
@@ -223,12 +343,70 @@ export function SubscriptionTable() {
                       </TableCell>
 
                       <TableCell className="text-right">
-                        <Link href={`/subscriptions/${sub._id}`}>
-                          <Button variant="outline" size="sm">
-                            <Eye className="w-3.5 h-3.5 mr-1" />
-                            Manage
-                          </Button>
-                        </Link>
+                        <div className="flex items-center justify-end gap-1">
+                          {/* Pause button */}
+                          {sub.status === 'active' && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Pause Subscription"
+                              disabled={isActing}
+                              onClick={() => handlePause(sub._id, sub.subscriptionId)}
+                              className="text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                            >
+                              <Pause className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+
+                          {/* Resume button */}
+                          {sub.status === 'paused' && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Resume Subscription"
+                              disabled={isActing}
+                              onClick={() => handleResume(sub._id, sub.subscriptionId)}
+                              className="text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                            >
+                              <Play className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+
+                          {/* Simulate Renewal button */}
+                          {sub.status !== 'cancelled' && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Simulate Renewal (Generate Invoice)"
+                              disabled={isActing}
+                              onClick={() => handleRenew(sub._id, sub.subscriptionId)}
+                              className="text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+
+                          {/* Cancel button */}
+                          {sub.status !== 'cancelled' && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Cancel Subscription"
+                              disabled={isActing}
+                              onClick={() => handleCancel(sub._id, sub.subscriptionId)}
+                              className="text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+
+                          {/* View details */}
+                          <Link href={`/subscriptions/${sub._id}`}>
+                            <Button variant="ghost" size="icon" title="View Details">
+                              <Eye className="w-3.5 h-3.5 text-slate-500" />
+                            </Button>
+                          </Link>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -256,4 +434,3 @@ export function SubscriptionTable() {
     </div>
   );
 }
-
