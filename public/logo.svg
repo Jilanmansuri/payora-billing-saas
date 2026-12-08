@@ -1,0 +1,28 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="billoraBg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#billoraBg)" />
+  <rect x="10" y="10" width="492" height="492" rx="112" stroke="white" stroke-opacity="0.18" stroke-width="8" />
+  <path
+    d="M152 128H272C316.183 128 352 163.817 352 208C352 233.408 340.149 256.045 321.675 270.701C349.592 285.109 368 313.984 368 347.2C368 394.917 329.317 433.6 281.6 433.6H152C138.745 433.6 128 422.855 128 409.6V152C128 138.745 138.745 128 152 128Z"
+    fill="white"
+    fill-opacity="0.14"
+  />
+  <path
+    d="M152 128H272C316.183 128 352 163.817 352 208C352 233.408 340.149 256.045 321.675 270.701C349.592 285.109 368 313.984 368 347.2C368 394.917 329.317 433.6 281.6 433.6H152C138.745 433.6 128 422.855 128 409.6V152C128 138.745 138.745 128 152 128Z"
+    stroke="white"
+    stroke-width="34"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M138 272H292"
+    stroke="white"
+    stroke-width="34"
+    stroke-linecap="round"
+  />
+  <circle cx="388" cy="128" r="36" fill="#A5F3FC" />
+</svg>

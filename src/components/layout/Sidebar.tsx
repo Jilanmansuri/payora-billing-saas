@@ -13,11 +13,11 @@ import {
   CreditCard,
   BarChart3,
   Settings,
-  Sparkles,
   Database,
   ExternalLink,
   ChevronRight,
 } from 'lucide-react';
+import { BilloraLogo } from '@/components/ui/BilloraLogo';
 
 export const navigationItems = [
   { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
@@ -42,19 +42,13 @@ export function Sidebar({ className }: { className?: string }) {
     >
       {/* Brand Header */}
       <div className="p-5 border-b border-slate-800/60">
-        <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
-            <Sparkles className="w-5 h-5 fill-white/20" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-lg font-bold text-white tracking-tight">Billora</span>
-              <span className="text-[10px] font-semibold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-1.5 py-0.2 rounded">
-                SaaS
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400">Smart Billing. Simple Business.</p>
-          </div>
+        <Link href="/dashboard" className="group inline-block">
+          <BilloraLogo
+            size="lg"
+            theme="dark"
+            showTagline
+            className="group-hover:opacity-95 transition-opacity"
+          />
         </Link>
       </div>
 

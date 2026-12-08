@@ -38,25 +38,47 @@ export async function GET(
     // Top Header Banner
     page.drawRectangle({
       x: 0,
-      y: height - 85,
+      y: height - 88,
       width,
-      height: 85,
+      height: 88,
       color: primaryIndigo,
+    });
+
+    // Geometric Brand Emblem on Banner
+    page.drawRectangle({
+      x: 40,
+      y: height - 62,
+      width: 34,
+      height: 34,
+      color: rgb(1, 1, 1),
+    });
+    page.drawText('B', {
+      x: 50,
+      y: height - 53,
+      size: 20,
+      font: fontBold,
+      color: primaryIndigo,
+    });
+    page.drawCircle({
+      x: 70,
+      y: height - 32,
+      size: 3.2,
+      color: rgb(0.65, 0.95, 0.99),
     });
 
     // Branding
     const brandName = settings.businessName || 'Billora Cloud Inc.';
     page.drawText(brandName.toUpperCase(), {
-      x: 40,
+      x: 86,
       y: height - 42,
-      size: 22,
+      size: 20,
       font: fontBold,
       color: rgb(1, 1, 1),
     });
 
     page.drawText('Smart Billing. Simple Business.', {
-      x: 40,
-      y: height - 62,
+      x: 86,
+      y: height - 59,
       size: 9.5,
       font: fontReg,
       color: rgb(0.88, 0.91, 1),

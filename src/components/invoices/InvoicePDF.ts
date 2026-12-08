@@ -27,18 +27,29 @@ export function generateInvoicePDF(invoice: IInvoice, settings?: IBusinessSettin
 
   // Header Banner
   doc.setFillColor(79, 70, 229); // indigo-600
-  doc.rect(0, 0, 210, 24, 'F');
+  doc.rect(0, 0, 210, 26, 'F');
+
+  // Vector Logo Mark inside Header Banner
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(14, 6.5, 13, 13, 2.5, 2.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(79, 70, 229);
+  doc.text('B', 20.5, 15.2, { align: 'center' });
+  doc.setFillColor(165, 243, 252);
+  doc.circle(25.2, 8.3, 1.1, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
+  doc.setFontSize(17);
   doc.setTextColor(255, 255, 255);
-  doc.text('BILLORA', 14, 16);
+  doc.text('BILLORA', 31, 14.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setTextColor(224, 231, 255);
-  doc.text('Smart Billing. Simple Business.', 50, 16);
+  doc.text('Smart Billing. Simple Business.', 31, 19.5);
 
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(255, 255, 255);
   doc.text('INVOICE', 196, 16, { align: 'right' });

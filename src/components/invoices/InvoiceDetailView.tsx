@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { generateInvoicePDF } from './InvoicePDF';
 import { RecordPaymentModal } from '@/components/payments/RecordPaymentModal';
+import { BilloraMark } from '@/components/ui/BilloraLogo';
 
 interface InvoiceDetailViewProps {
   invoice: IInvoice & {
@@ -123,7 +124,8 @@ export function InvoiceDetailView({ invoice, onRefresh }: InvoiceDetailViewProps
         {/* Brand & Invoice Header */}
         <div className="flex flex-col sm:flex-row justify-between pb-8 border-b border-slate-100 dark:border-slate-800 gap-6">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
+              <BilloraMark size="sm" />
               <span className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                 {settings?.businessName || 'Billora Cloud Inc.'}
               </span>
