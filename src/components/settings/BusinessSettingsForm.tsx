@@ -6,12 +6,13 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { IBusinessSettings } from '@/types';
-import { Building, Save, RefreshCw, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Building, Save, RefreshCw, AlertTriangle, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function BusinessSettingsForm() {
   const [loading, setLoading] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [formData, setFormData] = useState<IBusinessSettings>({
     businessName: 'Billora Cloud Inc.',
     businessEmail: 'billing@billora.io',
@@ -98,6 +99,31 @@ export function BusinessSettingsForm() {
       toast.error('Error during database re-seed');
     } finally {
       setSeeding(false);
+    }
+  };
+
+  const handleRemoveDemoData = async () => {
+    if (
+      !confirm(
+        'Are you sure you want to remove all customers, products, pricing plans, subscriptions, invoices, payments, and activity logs? Your user account and business settings will remain intact.'
+      )
+    ) {
+      return;
+    }
+    setRemoving(true);
+    try {
+      const res = await fetch('/api/seed', { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) {
+        toast.success(json.message || 'Demo data removed successfully!');
+        window.location.reload();
+      } else {
+        toast.error(json.error || 'Failed to remove demo data');
+      }
+    } catch {
+      toast.error('Error while removing demo data');
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -256,24 +282,38 @@ export function BusinessSettingsForm() {
             Demo Data Management
           </CardTitle>
           <CardDescription>
-            Reset database tables and seed fresh demo customers, subscriptions, invoices, and payments.
+            Seed sample SaaS data for testing or wipe all demo records to start fresh with your own business data.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-500">
-            Reseeding wipes existing transactional records and inserts 15 realistic customers, 8 products, 12 plans, 20 subscriptions, 30 invoices, and 35 payment records.
+        <CardContent className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <p className="text-xs text-slate-500 leading-relaxed max-w-xl">
+            <strong>Re-Seed</strong> inserts 15 sample customers, 8 products, 12 plans, 20 subscriptions, 30 invoices, and 35 payments.{' '}
+            <strong>Remove Demo Data</strong> clears all customers, plans, subscriptions, invoices, and payments while keeping your account &amp; settings intact.
           </p>
-          <Button
-            type="button"
-            variant="danger"
-            size="sm"
-            onClick={handleReSeed}
-            isLoading={seeding}
-            className="shrink-0"
-          >
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-            Reset & Re-Seed Database
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleReSeed}
+              isLoading={seeding}
+              disabled={removing}
+            >
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5 text-indigo-500" />
+              Reset &amp; Re-Seed Demo
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={handleRemoveDemoData}
+              isLoading={removing}
+              disabled={seeding}
+            >
+              <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+              Remove Demo Data
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

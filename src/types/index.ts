@@ -5,6 +5,16 @@ export type PaymentStatus = 'successful' | 'pending' | 'failed';
 export type BillingInterval = 'monthly' | 'yearly' | 'one-time';
 export type ProductStatus = 'active' | 'archived';
 
+export interface IUser {
+  _id: string;
+  fullName: string;
+  email: string;
+  companyName?: string;
+  role: 'admin' | 'member';
+  lastLoginAt?: string;
+  createdAt?: string;
+}
+
 export interface ICustomer {
   _id: string;
   fullName: string;

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { seedDatabase } from '@/lib/seed';
+import { seedDatabase, clearDemoDatabase } from '@/lib/seed';
 import Customer from '@/models/Customer';
 import connectToDatabase from '@/lib/mongodb';
 
@@ -27,6 +27,17 @@ export async function GET() {
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Database check failed';
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE() {
+  try {
+    const result = await clearDemoDatabase();
+    return NextResponse.json(result);
+  } catch (error: unknown) {
+    console.error('Clear seed API error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to clear demo data';
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

@@ -6,6 +6,7 @@ import Invoice from './Invoice';
 import Payment from './Payment';
 import Activity from './Activity';
 import BusinessSettings from './BusinessSettings';
+import User from './User';
 
 export {
   Customer,
@@ -16,5 +17,6 @@ export {
   Payment,
   Activity,
   BusinessSettings,
+  User,
 };
 

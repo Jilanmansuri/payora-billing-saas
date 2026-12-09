@@ -7,14 +7,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const routes = [
     { path: '', priority: 1.0, changeFrequency: 'weekly' as const },
-    { path: '/dashboard', priority: 0.9, changeFrequency: 'daily' as const },
-    { path: '/customers', priority: 0.8, changeFrequency: 'daily' as const },
-    { path: '/products', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/subscriptions', priority: 0.8, changeFrequency: 'daily' as const },
-    { path: '/invoices', priority: 0.8, changeFrequency: 'daily' as const },
-    { path: '/payments', priority: 0.8, changeFrequency: 'daily' as const },
-    { path: '/analytics', priority: 0.8, changeFrequency: 'daily' as const },
-    { path: '/settings', priority: 0.5, changeFrequency: 'monthly' as const },
+    { path: '/login', priority: 0.7, changeFrequency: 'monthly' as const },
+    { path: '/signup', priority: 0.7, changeFrequency: 'monthly' as const },
   ];
 
   return routes.map((route) => ({

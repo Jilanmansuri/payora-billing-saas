@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import {
   LayoutDashboard,
   Users,
@@ -16,6 +17,7 @@ import {
   Database,
   ExternalLink,
   ChevronRight,
+  LogOut,
 } from 'lucide-react';
 import { BilloraLogo } from '@/components/ui/BilloraLogo';
 
@@ -32,6 +34,22 @@ export const navigationItems = [
 
 export function Sidebar({ className }: { className?: string }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      toast.success('Signed out successfully');
+      router.push('/login');
+      router.refresh();
+    } catch {
+      toast.error('Failed to sign out');
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   return (
     <aside
@@ -111,6 +129,17 @@ export function Sidebar({ className }: { className?: string }) {
           </span>
           <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </Link>
+
+        <button
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="w-full flex items-center justify-between px-2 py-1.5 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 transition-colors rounded group disabled:opacity-50"
+        >
+          <span className="flex items-center gap-1.5 font-medium">
+            <LogOut className="w-3.5 h-3.5" />
+            {signingOut ? 'Signing out...' : 'Sign Out'}
+          </span>
+        </button>
       </div>
     </aside>
   );

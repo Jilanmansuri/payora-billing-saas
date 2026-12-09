@@ -80,7 +80,12 @@ export default function LandingPage() {
             </a>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <Link href="/login">
+              <Button variant="ghost" size="sm" className="text-xs font-semibold">
+                Sign In
+              </Button>
+            </Link>
             <Link href="/dashboard">
               <Button variant="primary" size="sm" className="shadow-sm">
                 Open Dashboard <ArrowRight className="w-4 h-4 ml-1" />

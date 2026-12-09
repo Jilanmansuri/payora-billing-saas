@@ -17,19 +17,53 @@ import {
   Repeat,
   PackagePlus,
   CheckCircle2,
+  LogOut,
+  Settings,
+  ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { toast } from 'sonner';
 import { CommandPalette } from './CommandPalette';
+import type { SessionPayload } from '@/lib/jwt';
 
-export function Navbar({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void }) {
+export function Navbar({
+  user,
+  onMobileMenuToggle,
+}: {
+  user?: SessionPayload | null;
+  onMobileMenuToggle?: () => void;
+}) {
   const router = useRouter();
   const [currentDate, setCurrentDate] = useState<string>('');
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [activities, setActivities] = useState<{ title: string; description: string; createdAt: string }[]>([]);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const initials = (user?.fullName || 'AD')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      toast.success('Signed out successfully');
+      router.push('/login');
+      router.refresh();
+    } catch {
+      toast.error('Failed to sign out');
+    } finally {
+      setIsLoggingOut(false);
+      setIsProfileOpen(false);
+    }
+  };
 
   useEffect(() => {
     setCurrentDate(formatDate(new Date(), 'EEEE, MMMM dd, yyyy'));
@@ -216,15 +250,66 @@ export function Navbar({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
             )}
           </div>
 
-          {/* Profile Badge */}
-          <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
-            <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
-              AD
-            </div>
-            <div className="hidden lg:block text-left">
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight">Admin</p>
-              <p className="text-[10px] text-slate-400 leading-tight">Billora Admin</p>
-            </div>
+          {/* Profile Dropdown */}
+          <div className="relative pl-2 border-l border-slate-200 dark:border-slate-800">
+            <button
+              onClick={() => {
+                setIsProfileOpen(!isProfileOpen);
+                setIsNotificationsOpen(false);
+                setIsQuickCreateOpen(false);
+              }}
+              className="flex items-center gap-2 rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none"
+              aria-label="User menu"
+            >
+              <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                {initials || 'AD'}
+              </div>
+              <div className="hidden lg:block text-left">
+                <p className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight max-w-[120px] truncate">
+                  {user?.fullName || 'Admin'}
+                </p>
+                <p className="text-[10px] text-slate-400 leading-tight max-w-[120px] truncate">
+                  {user?.companyName || user?.email || 'Billora Workspace'}
+                </p>
+              </div>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
+            </button>
+
+            {isProfileOpen && (
+              <div className="absolute right-0 mt-2 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 p-2 animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800">
+                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                    {user?.fullName || 'Admin'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+                  <span className="inline-block mt-1.5 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                    {user?.role || 'admin'}
+                  </span>
+                </div>
+
+                <div className="py-1">
+                  <Link
+                    href="/settings"
+                    onClick={() => setIsProfileOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Organization Settings</span>
+                  </Link>
+                </div>
+
+                <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors disabled:opacity-50"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>{isLoggingOut ? 'Signing out...' : 'Sign Out'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </header>

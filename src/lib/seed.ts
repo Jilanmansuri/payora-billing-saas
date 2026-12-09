@@ -333,3 +333,32 @@ export async function seedDatabase(dropExisting = false) {
   };
 }
 
+export async function clearDemoDatabase() {
+  await connectToDatabase();
+
+  const [customers, products, plans, subscriptions, invoices, payments, activities] =
+    await Promise.all([
+      Customer.deleteMany({}),
+      Product.deleteMany({}),
+      PricingPlan.deleteMany({}),
+      Subscription.deleteMany({}),
+      Invoice.deleteMany({}),
+      Payment.deleteMany({}),
+      Activity.deleteMany({}),
+    ]);
+
+  return {
+    success: true,
+    message: 'All demo & transactional billing records removed successfully.',
+    deleted: {
+      customers: customers.deletedCount,
+      products: products.deletedCount,
+      plans: plans.deletedCount,
+      subscriptions: subscriptions.deletedCount,
+      invoices: invoices.deletedCount,
+      payments: payments.deletedCount,
+      activities: activities.deletedCount,
+    },
+  };
+}
+

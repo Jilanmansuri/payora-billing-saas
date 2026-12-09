@@ -10,7 +10,9 @@ export interface IActivityDocument extends Document {
     | 'subscription_changed'
     | 'invoice_generated'
     | 'payment_recorded'
-    | 'product_created';
+    | 'product_created'
+    | 'user_registered'
+    | 'user_logged_in';
   title: string;
   description: string;
   entityId?: string;

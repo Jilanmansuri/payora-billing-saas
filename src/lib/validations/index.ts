@@ -87,3 +87,15 @@ export const settingsSchema = z.object({
   defaultPaymentDueDays: z.coerce.number().int().min(0).max(365).default(15),
 });
 
+export const signupSchema = z.object({
+  fullName: z.string().min(2, 'Full name must be at least 2 characters').max(100),
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
+  companyName: z.string().max(100).optional().or(z.literal('')),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+});
+

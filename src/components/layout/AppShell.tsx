@@ -3,10 +3,16 @@
 import React, { useState, Suspense } from 'react';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
-import { Toaster } from 'sonner';
 import { X } from 'lucide-react';
+import type { SessionPayload } from '@/lib/jwt';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  user,
+}: {
+  children: React.ReactNode;
+  user: SessionPayload;
+}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -43,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Content Area */}
         <div className="flex flex-col grow min-w-0">
           <Suspense fallback={<header className="h-16 border-b border-slate-200 bg-white" />}>
-            <Navbar onMobileMenuToggle={() => setMobileMenuOpen(true)} />
+            <Navbar user={user} onMobileMenuToggle={() => setMobileMenuOpen(true)} />
           </Suspense>
           <main className="grow p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
             <Suspense fallback={<div className="h-64 rounded-xl bg-slate-100 animate-pulse" />}>
@@ -52,9 +58,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
       </div>
-
-      {/* Global Toast Notifications */}
-      <Toaster position="top-right" richColors closeButton />
     </div>
   );
 }
